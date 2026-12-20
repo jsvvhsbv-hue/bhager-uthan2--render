@@ -1,0 +1,39 @@
+name: Render
+
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: "BhagerUthanPart1 or BhagerUthanPart2"
+        default: "BhagerUthanPart2"
+      scale:
+        description: "2 = 4K (2160x3840), 1 = 1080p (fast preview)"
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Unzip project
+        run: unzip -q bhager-uthan2.zip
+      - name: System libs for Chrome
+        run: sudo apt-get update && sudo apt-get install -y libnss3 libdbus-1-3 libatk1.0-0 libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libgbm-dev libatk-bridge2.0-0 libcups2
+      - name: Install
+        working-directory: bhager-uthan
+        run: npm install --no-audit --no-fund
+      - name: Render
+        working-directory: bhager-uthan
+        run: npx remotion render ${{ github.event.inputs.part }} out/video.mp4 --scale=${{ github.event.inputs.scale }} --codec=h264 --crf=17 --concurrency=100%
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.inputs.part }}
+          path: bhager-uthan/out/video.mp4
+          compression-level: 0
